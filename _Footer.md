@@ -1,0 +1,1 @@
+⚠️ R U OK? es un prototipo de hackathon (NASA Space Apps Challenge 2026) y **no es un dispositivo médico**. La fuente de esta wiki es la carpeta [`docs/`](https://github.com/NASAHACKATON2026FTHEALTH42U/RUOK/tree/main/docs) del repositorio.
