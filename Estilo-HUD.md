@@ -1,4 +1,4 @@
-> 📄 Generado desde [`docs/design/hud-style.md`](https://github.com/NASAHACKATON2026FTHEALTH42U/RUOK/blob/main/docs/design/hud-style.md). No edites esta página: cambia el fichero del repo y regenera la wiki (`scripts/github/build_wiki.py`).
+> 📄 Generado desde [`docs/design/hud-style.md`](https://github.com/NASAHACKATON2026FTHEALTH42U/RUOK/blob/main/docs/design/hud-style.md). No edites esta página: cambia el fichero del repo y regenera la wiki (`scripts/github/build_wiki.py`). 🇬🇧 [English version](English)
 
 # Estilo HUD de RUOK — guía para implementar
 

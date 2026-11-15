@@ -1,4 +1,4 @@
-> 📄 Generado desde [`docs/alerts-and-escalation.md`](https://github.com/NASAHACKATON2026FTHEALTH42U/RUOK/blob/main/docs/alerts-and-escalation.md). No edites esta página: cambia el fichero del repo y regenera la wiki (`scripts/github/build_wiki.py`).
+> 📄 Generado desde [`docs/alerts-and-escalation.md`](https://github.com/NASAHACKATON2026FTHEALTH42U/RUOK/blob/main/docs/alerts-and-escalation.md). No edites esta página: cambia el fichero del repo y regenera la wiki (`scripts/github/build_wiki.py`). 🇬🇧 [English version](English)
 
 # Alertas y escalado
 

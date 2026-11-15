@@ -1,4 +1,4 @@
-> 📄 Generado desde [`docs/data-model.md`](https://github.com/NASAHACKATON2026FTHEALTH42U/RUOK/blob/main/docs/data-model.md). No edites esta página: cambia el fichero del repo y regenera la wiki (`scripts/github/build_wiki.py`).
+> 📄 Generado desde [`docs/data-model.md`](https://github.com/NASAHACKATON2026FTHEALTH42U/RUOK/blob/main/docs/data-model.md). No edites esta página: cambia el fichero del repo y regenera la wiki (`scripts/github/build_wiki.py`). 🇬🇧 [English version](English)
 
 # Modelo de datos: SQLite (servidor de a bordo) e IndexedDB (dispositivo)
 

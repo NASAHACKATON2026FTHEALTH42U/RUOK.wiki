@@ -1,4 +1,4 @@
-> 📄 Generado desde [`docs/control-center-and-devices.md`](https://github.com/NASAHACKATON2026FTHEALTH42U/RUOK/blob/main/docs/control-center-and-devices.md). No edites esta página: cambia el fichero del repo y regenera la wiki (`scripts/github/build_wiki.py`).
+> 📄 Generado desde [`docs/control-center-and-devices.md`](https://github.com/NASAHACKATON2026FTHEALTH42U/RUOK/blob/main/docs/control-center-and-devices.md). No edites esta página: cambia el fichero del repo y regenera la wiki (`scripts/github/build_wiki.py`). 🇬🇧 [English version](English)
 
 # Centro de control, multi-dispositivo y red local
 

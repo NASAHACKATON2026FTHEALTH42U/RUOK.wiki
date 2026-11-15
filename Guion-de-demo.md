@@ -1,4 +1,4 @@
-> 📄 Generado desde [`docs/demo-script.md`](https://github.com/NASAHACKATON2026FTHEALTH42U/RUOK/blob/main/docs/demo-script.md). No edites esta página: cambia el fichero del repo y regenera la wiki (`scripts/github/build_wiki.py`).
+> 📄 Generado desde [`docs/demo-script.md`](https://github.com/NASAHACKATON2026FTHEALTH42U/RUOK/blob/main/docs/demo-script.md). No edites esta página: cambia el fichero del repo y regenera la wiki (`scripts/github/build_wiki.py`). 🇬🇧 [English version](English)
 
 # Guion de demo (~3 min)
 

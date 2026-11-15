@@ -1,6 +1,8 @@
-> 📄 Generado desde [`README.md`](https://github.com/NASAHACKATON2026FTHEALTH42U/RUOK/blob/main/README.md). No edites esta página: cambia el fichero del repo y regenera la wiki (`scripts/github/build_wiki.py`).
+> 📄 Generado desde [`README.md`](https://github.com/NASAHACKATON2026FTHEALTH42U/RUOK/blob/main/README.md). No edites esta página: cambia el fichero del repo y regenera la wiki (`scripts/github/build_wiki.py`). 🇬🇧 [English version](English)
 
 # RUOK — R U OK?
+
+> 🇬🇧 [Read in English](Getting-started)
 
 Biometría en tiempo real para astronautas, con aplicaciones duales en la sanidad terrestre.
 

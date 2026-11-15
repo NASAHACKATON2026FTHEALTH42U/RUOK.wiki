@@ -1,4 +1,4 @@
-> 📄 Generado desde [`frontend/README.md`](https://github.com/NASAHACKATON2026FTHEALTH42U/RUOK/blob/main/frontend/README.md). No edites esta página: cambia el fichero del repo y regenera la wiki (`scripts/github/build_wiki.py`).
+> 📄 Generado desde [`frontend/README.md`](https://github.com/NASAHACKATON2026FTHEALTH42U/RUOK/blob/main/frontend/README.md). No edites esta página: cambia el fichero del repo y regenera la wiki (`scripts/github/build_wiki.py`). 🇬🇧 [English version](English)
 
 # frontend/ — app del member y consola /ground (React + Vite + TS)
 

@@ -1,4 +1,4 @@
-> 📄 Generado desde [`docs/team-and-schedule.md`](https://github.com/NASAHACKATON2026FTHEALTH42U/RUOK/blob/main/docs/team-and-schedule.md). No edites esta página: cambia el fichero del repo y regenera la wiki (`scripts/github/build_wiki.py`).
+> 📄 Generado desde [`docs/team-and-schedule.md`](https://github.com/NASAHACKATON2026FTHEALTH42U/RUOK/blob/main/docs/team-and-schedule.md). No edites esta página: cambia el fichero del repo y regenera la wiki (`scripts/github/build_wiki.py`). 🇬🇧 [English version](English)
 
 # Equipo, cronograma y reglas de trabajo
 

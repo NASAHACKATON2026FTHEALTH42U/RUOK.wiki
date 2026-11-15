@@ -1,4 +1,4 @@
-> 📄 Generado desde [`docs/offline-and-liveness.md`](https://github.com/NASAHACKATON2026FTHEALTH42U/RUOK/blob/main/docs/offline-and-liveness.md). No edites esta página: cambia el fichero del repo y regenera la wiki (`scripts/github/build_wiki.py`).
+> 📄 Generado desde [`docs/offline-and-liveness.md`](https://github.com/NASAHACKATON2026FTHEALTH42U/RUOK/blob/main/docs/offline-and-liveness.md). No edites esta página: cambia el fichero del repo y regenera la wiki (`scripts/github/build_wiki.py`). 🇬🇧 [English version](English)
 
 # Offline, no pérdida de datos y liveness
 
