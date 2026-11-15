@@ -24,9 +24,9 @@ El corte lo marca `environment.external_from_level`: el índice del primer nivel
 4. **Deduplicación.** Hay como máximo una alerta abierta por `member_id + system_id` (o por categoría). Si la situación empeora, la alerta se actualiza (`updated`) y no se crea otra.
 5. Si la situación vuelve a `normal` de forma sostenida, la alerta se propone para resolver; no se cierra sola sin dejar rastro.
 
-## Alertas manuales (Pedir ayuda / SOS)
-- El botón **"Pedir ayuda"** está siempre visible.
-- Se elige la categoría:
+## Alertas manuales (SOS y avisos a control)
+- El botón **SOS** está siempre visible y no tiene formulario: avisa de que **se enviará la alerta de ayuda si no se cancela en 3 s** y después la envía sola (`emergency`, al siguiente nivel de la escalera del entorno). También funciona sin sesión.
+- Para lo que no es una emergencia está **"Enviar aviso a control"**, con un formulario. Se elige la categoría:
   - `symptom` (síntoma);
   - `physical` (malestar físico);
   - `psychological` ("Necesito hablar", que va por un canal **confidencial**);
@@ -35,6 +35,13 @@ El corte lo marca `environment.external_from_level`: el índice del primer nivel
 - Se puede elegir el destino y **saltarse niveles** (por ejemplo, ir directo a `ground`).
 - Cualquier alerta automática tiene además un botón **"Escalar"**, que por defecto la sube al siguiente nivel.
 - Si se pulsa SOS **sin conexión con el servidor de a bordo**, la alerta queda en el outbox del dispositivo y se muestra: *"No enviado. Avisa a la tripulación de viva voz"*, junto con el protocolo autónomo, que está en caché.
+
+## Seguimiento para el member mientras su aviso está abierto (FE-38)
+Una alerta no se cierra sola: la cierra quien la gestiona. Mientras tanto, el member ve un mensaje de seguimiento en el detalle del sistema, en la alerta y tras medirse (check-in, PVT):
+- **«Estamos revisando tu caso»:** el aviso ha llegado a su destino, o este ya lo ha visto; sigue las recomendaciones y, si empeora, el SOS.
+- **«Nos alegra ver que estás mejor»:** el sistema está mejor que cuando saltó el aviso (p. ej. de crítico a atención), y quien lo gestiona cerrará el aviso cuando lo confirme.
+
+Solo lo ve el propio member: un sanitario que consulta sus alertas no.
 
 ## Ciclo de vida
 ```

@@ -7,7 +7,7 @@
 ## Principios
 1. **Autenticación 100 % local.** El servidor de a bordo valida los usuarios contra SQLite. No hay OAuth ni proveedores externos: en Marte no hay internet.
 2. **El backend es la autoridad.** El front oculta las vistas y los botones según el rol, pero **cada endpoint comprueba el rol y la propiedad del dato**. Ocultar algo en la UI no es seguridad.
-3. **El SOS nunca depende del login.** El botón *Pedir ayuda*, el modal "R U OK?" y el protocolo autónomo están disponibles **también con la sesión caducada o bloqueada**.
+3. **El SOS nunca depende del login.** El botón *SOS*, el modal "R U OK?" y el protocolo autónomo están disponibles **también con la sesión caducada o bloqueada**.
 4. **Sin pérdida de datos por sesión.** Si el token caduca estando offline, el outbox **conserva todo**, se pide volver a iniciar sesión y después se sincroniza. Un 401 nunca borra datos.
 5. **Roles genéricos y vocabulario por entorno.** Igual que `members`, los roles son genéricos y el nombre visible sale de `environment.vocabulary`.
 
@@ -33,7 +33,7 @@
 | Vista / acción | member | medic | commander | responder | psych | family (P2) | admin |
 |---|---|---|---|---|---|---|---|
 | Login | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Pedir ayuda / SOS** (también **sin sesión**) | ✅ | ✅ | ✅ | — | — | ✅ | ✅ |
+| **SOS** (también **sin sesión**) y avisos a control | ✅ | ✅ | ✅ | — | — | ✅ | — (es control: crea alertas y notificaciones desde Simulación) |
 | Selector de entorno | 🔒 | 🔒 | 🔒 | 🔒 | 🔒 | 🔒 | ✅ |
 | Dashboard (cuerpo + semáforo) | ✅ propio | ✅ todos los del entorno | 👁️ todos | 🔒 (usa `/ground`) | 🔒 | 👁️ agregado de su familiar | ✅ |
 | Registrar mediciones | ✅ propio | ✅ para cualquier member (asistida) | 🔒 | 🔒 | 🔒 | 🔒 | ✅ |
@@ -58,9 +58,8 @@ La matriz vive en código en **un único sitio** por lado: `backend/app/auth/per
 
 | Método | Para quién | Cómo |
 |---|---|---|
-| **Usuario + contraseña** | Todos | `POST /auth/login`. Hash **bcrypt**. |
-| **PIN rápido (4–6 dígitos)** | `member`, `medic` en tablets compartidas | `POST /auth/pin` con `{username, pin}`. Se bloquea 5 min tras 5 fallos. |
-| **Selector de usuarios demo** | Solo en la demo (`DEMO_MODE=true`) | Botones en la pantalla de login con los usuarios sembrados. Simplifican la presentación. |
+| **Usuario + contraseña** | Todos | `POST /auth/login`. Hash **bcrypt**. Se bloquea 5 min tras 5 fallos seguidos. Es el único método: el login rápido con PIN se retiró (pantalla, endpoints y datos). |
+| **Selector de usuarios demo** | Solo en la demo (`DEMO_MODE=true`) | Botones en la pantalla de login con los usuarios sembrados **del entorno elegido** (por defecto la misión espacial, Marte) y el operador global. Entran con la contraseña de demo `ruok-<env>`. |
 
 **Sesión:**
 - Token **JWT HS256** firmado con una clave local. La clave se genera en el primer arranque y se guarda en `app_state`. También se puede pasar en `RUOK_JWT_SECRET`.
@@ -85,6 +84,7 @@ La matriz vive en código en **un único sitio** por lado: `backend/app/auth/per
 - **Panel de demo y centro de control (`/control`):** solo `admin`. Ver [control-center-and-devices.md](Centro-de-control-y-dispositivos).
 - **SSE:** el stream de eventos se filtra en el servidor según el rol del token.
 - **Privacidad:** el filtro conductual usa el rol (`psych` ve los detalles; el resto, solo si el member comparte o hay emergencia).
+- **Previsión (FS-09):** `GET /members/{id}/forecast` usa el mismo permiso que el historial (fila *Historial y gráficas*). Si el indicador es conductual y privado, se aplica además la fila *Detalles conductuales*: quien no puede ver los detalles recibe `403`, porque la previsión delata los valores.
 
 ## Usuarios demo (seed)
 Por cada entorno:
@@ -96,7 +96,7 @@ Por cada entorno:
 
 Además hay un `admin` global. En geriatría y hospital se añade 1 `family` (P2).
 
-- Las contraseñas de demo son del tipo `ruok-<env>` y el PIN es `1234`. Son **solo para la demo**: con `DEMO_MODE=false` el seed no crea usuarios con contraseña conocida.
+- Las contraseñas de demo son del tipo `ruok-<env>`. Son **solo para la demo**: con `DEMO_MODE=false` el seed no crea usuarios con contraseña conocida.
 
 ## Fuera de alcance (roadmap)
 - SSO o directorio de la agencia.

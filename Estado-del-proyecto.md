@@ -26,11 +26,11 @@
 | 🗄️ BD | BE-02, BE-07 | 16 tablas SQLModel, SQLite en WAL, **seed determinista** de 30 días y escenarios de demo (`mars_sleep_bp`, `eva_no_contact`, `geriatric_fall_risk`) |
 | 📚 Config | BE-03, BE-04, BE-33, BE-34, CNT-01, CNT-02, CNT-03 | Catálogos JSON validados al arrancar: entornos, indicadores, sistemas, protocolos, intervenciones, tipos de tarea, insignias. Umbrales y textos con fuente en [`sources.md`](Fuentes) |
 | 🌐 API | BE-05, BE-06 | Members y mediciones por lotes (idempotentes por UUID, atómicas) |
-| 🧠 Motor | BE-08 … BE-11, BE-31 | Evaluación por indicador, sistema y global, tendencias, línea base y escalado según el retardo |
+| 🧠 Motor | BE-08 … BE-11, BE-31, FS-09 | Evaluación por indicador, sistema y global, tendencias, línea base y escalado según el retardo. **Previsión** de los próximos días por indicador (Holt con tendencia amortiguada, ajustado a cada persona y 100 % local): informativa, no crea alertas |
 | 💓 Liveness | BE-12, BE-16, FE-15 | Heartbeat, `overall_status` = peor entre salud y liveness, check-in "R U OK?" y alerta `no_contact` |
 | 🚨 Alertas | BE-14, BE-15, BE-17, BE-35, FE-13, FE-14, FE-16 | Alertas automáticas con deduplicación y escalera, SOS manual (también sin sesión), consola `/ground` as-of |
 | 📡 Enlace | BE-13, BE-32, FE-17 | Enlace simulado con retardo y LOS (store-and-forward persistente), fast-forward con reloj persistente |
-| 🔐 Auth | FS-06, BE-25 … BE-27, BE-36, FE-27, FE-28, FS-07 | Login local (contraseña y PIN), JWT, matriz de roles validada en el backend, gestión de usuarios en `/control` |
+| 🔐 Auth | FS-06, BE-25 … BE-27, BE-36, FE-27, FE-28, FS-07 | Login local (usuario y contraseña), JWT, matriz de roles validada en el backend, gestión de usuarios en `/control` |
 | 📶 Tiempo real | BE-28, BE-29, FE-29, FE-30 | Bitácora `event_log` + SSE, registro de dispositivos, IndexedDB por dispositivo |
 | 🛰️ Control | BE-30, FE-31, FE-32 | Centro de control `/control`: panorama de entornos, eventos en vivo, dispositivos, demo y QR de red local |
 | 📴 Offline | FE-11, FE-12 | Outbox persistente con sincronización y backoff; semáforo provisional sin conexión |
@@ -38,7 +38,7 @@
 | 🫀 Dashboard | FE-05 … FE-09 | Figura del cuerpo, anillo de sistemas, panel de sistema, tarjetas de indicador, tendencias e historial |
 | 📝 Formularios | FE-10, FE-19, FE-22 | Medición guiada, check-in diario y test PVT |
 | 🎮 Juego | BE-18, BE-19, BE-23, BE-37, FE-18 | Rutina diaria desde el perfil del entorno, puntos, racha, insignias, leaderboard cooperativo, kudos y misiones de grupo (backend) |
-| 🧘 Conductual | BE-20, BE-21, BE-22, FE-20, FE-21, FE-23, FE-25 | Reglas frente a la línea base, privacidad de los detalles, intervenciones, barra de fase de misión, "Mensaje a casa", galería de la Tierra |
+| 🧘 Conductual | BE-20, BE-21, BE-22, FE-20, FE-21, FE-23, FE-25 | Reglas frente a la línea base, privacidad de los detalles, intervenciones, "Mensaje a casa", meditación guiada con paisajes sonoros (FE-36, sustituye a la galería de la Tierra |
 
 ## Endpoints
 

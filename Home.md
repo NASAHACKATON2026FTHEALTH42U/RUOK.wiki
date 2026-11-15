@@ -17,7 +17,7 @@ Presentación: **domingo 16:00**.
 | [backend.md](Backend) | Back | **Guía del backend**: cómo arrancar, estructura actual, SQLite en WAL, reloj inyectable y cómo añadir endpoints |
 | [api-contract.md](Contrato-de-la-API) | Front + Back | **Fuente de verdad** de la API v0: convenciones, endpoints y esquemas |
 | [data-model.md](Modelo-de-datos) | Back, Front B | **UML de SQLite e IndexedDB**: tablas, índices, stores y flujo de sincronización |
-| [auth-and-roles.md](Login-y-roles) | Todos los dev | **Login local y roles**: matriz de acceso por vistas, JWT, PIN, SOS sin sesión |
+| [auth-and-roles.md](Login-y-roles) | Todos los dev | **Login local y roles**: matriz de acceso por vistas, JWT, SOS sin sesión |
 | [design/hud-style.md](Estilo-HUD) | Front | **Estilo HUD** (ISS, Luna, Marte): tokens, clases `hud-*`, regla móvil sin scroll y cambios por pantalla. Maquetas en `design/mockups/` |
 | [control-center-and-devices.md](Centro-de-control-y-dispositivos) | Todos los dev | **Centro de control**, tiempo real (SSE), multi-dispositivo (móviles) y montaje de la red local |
 | [environments.md](Entornos) | Back A, Front A | Perfiles de entorno (ISS, Luna, Marte, Tierra, Hospital, Geriatría) |

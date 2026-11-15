@@ -28,6 +28,7 @@
 Status         = normal | warning | critical | unknown
 Liveness       = active | stale | lost
 Trend          = rising | falling | stable | insufficient_data
+ForecastStatus = ok | insufficient_data | stale
 EscalationMode = realtime | delayed | autonomous
 LinkState      = online | delayed | los
 AlertOrigin    = auto | manual
@@ -57,18 +58,16 @@ Todas son esquemas con nombre en el OpenAPI (`components["schemas"]["Status"]`, 
 | Método | Ruta | Auth | Descripción |
 |---|---|---|---|
 | POST | `/auth/login` | — | `{username, password}` → `{access_token, expires_at, user: User}`. `401` = credenciales incorrectas; `429` (+ `Retry-After`) = cuenta bloqueada 5 min tras 5 fallos |
-| POST | `/auth/pin` | — | `{username, pin}` → igual que login, también `429` si está bloqueada (PIN rápido en tablets) |
 | GET | `/auth/me` | ✅ | `User` actual |
 | GET | `/auth/demo-users` | — | Solo con `DEMO_MODE=true`: usuarios sembrados para el selector de la demo |
 | GET | `/users?env_id=` *(FS-07)* | admin | Listado de usuarios, activos o no (pestaña Usuarios de `/control`) |
-| POST | `/users` *(FS-07)* | admin | Crear usuario: `{username, display_name, role, env_id, member_id?, password, pin?}` → `201 User`. `409` = usuario ya existente o member ya con cuenta; `422` = rol/entorno/member incoherentes |
+| POST | `/users` *(FS-07)* | admin | Crear usuario: `{username, display_name, role, env_id, member_id?, password}` → `201 User`. `409` = usuario ya existente o member ya con cuenta; `422` = rol/entorno/member incoherentes |
 | PATCH | `/users/{id}` *(FS-07)* | admin | `{active}` → `User`. Desactivar impide el login. `409` si es tu propia cuenta o el último admin activo |
-| PUT | `/users/{id}/pin` *(FS-07)* | admin | `{pin}` → `User`. Restablece el PIN y desbloquea la cuenta. Solo roles `member`/`medic` (`422` si no) |
 
 **Permisos por endpoint:** los define la matriz de [auth-and-roles.md](Login-y-roles#matriz-de-acceso-a-vistas). Reglas generales:
 - un `member` solo accede a `/members/{su_member_id}/…`;
 - `medic` y `commander` acceden a los members de su `env_id`;
-- `responder` y `psych` acceden solo a `/environments/{su_env}/alerts?view=ground` y a las acciones sobre alertas entregadas;
+- `responder` y `psych` acceden a `/environments/{su_env}/alerts?view=ground` y a las acciones sobre alertas entregadas; hoy también leen el historial, la evaluación y la previsión de los members de su entorno (falta limitarlo a lo entregado por el enlace, BE-17);
 - `/demo/*` es solo para `admin`.
 
 **Excepción de seguridad:** `POST /members/{id}/alerts` con `category: "emergency"` se acepta **sin token**, y la alerta queda marcada con `authenticated: false`.
@@ -100,6 +99,7 @@ Todas son esquemas con nombre en el OpenAPI (`components["schemas"]["Status"]`, 
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/members/{member_id}/assessment?env=` | `Assessment`. Con `env` se evalúa con otro perfil, sin modificar datos |
+| GET | `/members/{member_id}/forecast?indicator_id=&horizon_days=` | `Forecast`: previsión estadística de un indicador para los próximos días (FS-09). `indicator_id` es obligatorio (desconocido → `404`); `horizon_days` va de 1 a 14 y por defecto es 7 (fuera de rango → `422`). Mismo permiso que el historial; si el indicador es conductual y privado, solo la ve quien puede ver sus detalles (`403` para el resto). **Informativa:** no crea alertas ni cambia el `Assessment` |
 
 ### Liveness
 | Método | Ruta | Descripción |
@@ -116,6 +116,8 @@ Todas son esquemas con nombre en el OpenAPI (`components["schemas"]["Status"]`, 
 | POST | `/alerts/{alert_id}/ack` | `{actor: "member"\|"responder"}` |
 | POST | `/alerts/{alert_id}/resolve` | `{actor, note?}` |
 | POST | `/alerts/{alert_id}/messages` | `{actor, text}` (viaja por el enlace si va a tierra) |
+| POST | `/members/{member_id}/notifications` | **Notificación personalizada** (`NotificationIn`) del operador o del staff (medic, commander de su entorno) a un member. No es una alerta: no escala ni tiene estado. Se guarda como evento `notification.sent` y le llega por SSE. Idempotente por `id` (mismo `id` con otro contenido → `409`) |
+| GET | `/members/{member_id}/notifications` | Notificaciones recibidas (`Event[]` de tipo `notification.sent`, las más recientes primero; se guardan 7 días). Las ve el member y el staff de su entorno |
 | GET | `/environments/{env_id}/alerts?view=ground` | Consola del responder: solo lo **entregado** por el enlace y filtrado por privacidad |
 
 ### Rutina y gamificación
@@ -157,9 +159,9 @@ Todas son esquemas con nombre en el OpenAPI (`components["schemas"]["Status"]`, 
 | Método | Ruta | Rol | Descripción |
 |---|---|---|---|
 | GET | `/events/stream?token=&types=&env_id=` | todos (filtrado por rol) | **SSE**. Cada mensaje es un `Event`. Admite `Last-Event-ID` para reanudar |
-| GET | `/events?since_id=&env_id=&type=&limit=` | admin | Historial de `event_log` (y fallback de polling) |
+| GET | `/events?since_id=&env_id=&type=&limit=&order=` | admin | Historial de `event_log` (y fallback de polling). `type` se puede repetir; `order=desc` da los más recientes primero |
 | GET | `/devices?env_id=` | admin | Dispositivos registrados con `last_seen_at`, `pending_outbox`, `last_sync_at` e IP |
-| GET | `/control/overview` | admin | Todos los entornos: members con `overall_status`, `liveness`, alertas abiertas, enlace y métricas |
+| GET | `/control/overview?env_id=` | admin | Todos los entornos (o solo `env_id`, con sus métricas; 404 si no existe): members con `overall_status`, `liveness`, alertas abiertas, enlace y métricas |
 | POST | `/control/liveness/pause` | admin | `{env_id, paused: bool}`: pausa las alertas de liveness durante la presentación |
 | GET | `/system/network-info` | — | `{lan_urls: ["http://192.168.8.10:8000"], hostname}` para el QR de conexión |
 
@@ -170,7 +172,8 @@ Todas son esquemas con nombre en el OpenAPI (`components["schemas"]["Status"]`, 
   "summary": "SOS emergency de Cmdr. Vega", "payload": {} }
 // type = measurement.created | heartbeat | liveness.changed | alert.created | alert.escalated |
 //        alert.acknowledged | alert.resolved | link.queued | link.delivered | link.state_changed |
-//        sync.batch | auth.login | auth.failed | task.completed | device.registered
+//        sync.batch | auth.login | auth.failed | task.completed | device.registered |
+//        user.created | notification.sent
 ```
 
 ### Enlace con tierra y demo
@@ -178,8 +181,9 @@ Todas son esquemas con nombre en el OpenAPI (`components["schemas"]["Status"]`, 
 |---|---|---|
 | GET | `/link?env=` | `{state: LinkState, delay_s, queued, since}` |
 | GET | `/link/messages?env=&direction=` | Mensajes pendientes o entregados. Los `home_message` (privados) solo los ve `admin` |
-| POST | `/members/{id}/home-messages` *(P2, BE-22)* | member | "Mensaje a casa": `{id: UUID, text}` → `HomeMessage`. Idempotente por `id` (mismo `id` con otro texto → `409`). Sale por el enlace (cola en LOS, retardo del entorno) |
+| POST | `/members/{id}/home-messages` *(P2, BE-22)* | member | "Mensaje a casa": `{id: UUID, text}` → `HomeMessage`. Idempotente por `id` (mismo `id` con otro texto → `409`). Sale por el enlace (cola en LOS, retardo del entorno). Responde el personaje del entorno (`data/chat_personas.json`): con el LLM local si hay `OLLAMA_URL`, si no con una frase guionizada; lo ajeno al contexto recibe una respuesta de desconcierto |
 | GET | `/members/{id}/home-messages` *(P2, BE-22)* | member | Hilo: lo enviado y las respuestas simuladas **ya entregadas** a bordo, por orden de envío |
+| GET | `/members/{id}/summary?period=day\|week` | member | `StatusSummary` `{member_id, period, text, generated_at}`: resumen en texto del estado de hoy o de la semana para contárselo a casa. Determinista, con los datos reales y sin LLM; solo palabras de estado y nombres de sistema |
 | POST | `/demo/reset` | Reinicia la base de datos con el seed determinista |
 | POST | `/demo/scenarios/{name}` | Ejemplos: `mars_sleep_bp`, `eva_no_contact`, `geriatric_fall_risk` |
 | POST | `/demo/link` | `{env, state}`, para forzar `online`, `delayed` o `los` |
@@ -261,11 +265,45 @@ Todas son esquemas con nombre en el OpenAPI (`components["schemas"]["Status"]`, 
   "provisional": false                                            // true solo en el cálculo offline del front
 }
 // MeasurementBatchResult = { accepted, duplicates, assessment }
+
+// Forecast  (FS-09): previsión estadística de UN indicador de un member. Es una estimación, no un diagnóstico.
+//   Modelo: suavizado exponencial de Holt con tendencia amortiguada, ajustado con las mediciones del propio
+//   member (services/forecast.py; fuentes S32–S34). Los estados salen de los mismos rangos que el motor.
+{
+  "member_id": 1, "indicator_id": "bp_systolic", "unit": "mmHg", "generated_at": "...",
+  "status": "ok",              // ok | insufficient_data (menos de 7 mediciones a su cadencia en el tramo reciente,
+                               //    o más de la mitad de la serie serían huecos)
+                               //    | stale (el último dato ha caducado, max_age_s). Solo "ok" trae points
+  "method": "holt_damped",
+  "horizon_days": 7,           // días previstos desde ahora (como mínimo, un paso de la serie)
+  "step_days": 1,              // cadencia de la serie: 1 = diaria, 7 = semanal. null si no hay previsión
+  "history_days": 30,          // días con mediciones usados para ajustar el modelo (con insufficient_data, los
+                               // días con mediciones del tramo reciente: dice cuánto falta)
+  "current_status": "warning", // estado del último valor con los rangos del entorno (unknown si ha caducado).
+                               // Solo mira el valor: NO incluye las reglas de tendencia ni conductuales del Assessment
+  "last_value_unusual": false, // true = la última medición se aparta de lo esperado mucho más de lo habitual en
+                               // esa persona: la previsión aún no la da por buena (y `change` es null) hasta que
+                               // otra medición parecida la confirme, el mismo día o el siguiente
+  "points": [                  // un punto por paso, a partir del último dato; low–high = intervalo de
+                               // predicción aproximado del 80 %
+    { "at": "...", "value": 138.6, "low": 128.89, "high": 148.31, "status": "warning" }
+  ],
+  "change": { "status": "critical", "at": "...", "in_days": 3 },  // primer punto cuyo estado difiere de
+                               // current_status (a peor o a mejor); null si no cambia en el horizonte o si
+                               // last_value_unusual es true
+  "backtest_mae": 9.13         // error absoluto medio a un paso en los últimos días (validación de origen
+                               // móvil, en la unidad del indicador); null si aún no se puede medir
+}
 // HeartbeatResult = { liveness, checkin_required }   ·   RuokResult = { liveness, alert_id? }
 
 // AlertIn  (petición manual)
 { "id": "uuid", "category": "psychological", "severity": "warning",
   "message": "Necesito hablar", "system_id": null, "target_role": "ground" }
+
+// NotificationIn (POST /members/{id}/notifications)
+{ "id": "uuid-del-cliente", "title": "Aviso de control" /* opcional, ≤ 80 */,
+  "text": "Recuerda hidratarte" /* 1–500 */, "level": "info" /* info | warning | critical */ }
+// → Event { type: "notification.sent", member_id, payload: { title, text, level, from_role, from_name } }
 
 // Alert
 { "id": "uuid", "member_id": 1, "env_id": "mars", "origin": "manual", "authenticated": true, "created_by_user_id": 7,
@@ -293,7 +331,7 @@ Todas son esquemas con nombre en el OpenAPI (`components["schemas"]["Status"]`, 
 { "env_id": "mars", "crew_points": 1820,
   "members": [{ "member_id": 1, "name": "Cmdr. Vega", "points": 340, "streak_days": 5 }] }
 
-// TokenResponse (login / PIN)
+// TokenResponse (login)
 { "access_token": "…", "token_type": "bearer", "expires_at": "...", "user": { /* User */ } }
 // DemoUser = { username, display_name, role, env_id, role_label }
 
@@ -356,3 +394,4 @@ data: {"id":2,"type":"alert.created","at":"...","env_id":"mars","member_id":1,..
 1. **Nunca pintar en verde** `unknown`, `stale` ni `lost`. Para esos casos se usa el estilo gris con rayado.
 2. Cada `POST` que crea datos lleva un `id` UUID generado en el cliente. Si falla, se guarda en el outbox y se reintenta.
 3. La consola `/ground` muestra siempre la antigüedad del dato (`last_seen_at`, `delivered_at`) y el estado del enlace.
+4. La previsión (`Forecast`) se pinta siempre como **estimación** (línea discontinua y banda, nunca como un dato medido) y con el aviso de que no es un diagnóstico. Con `status` distinto de `ok` no se dibuja nada: sin datos = desconocido. Con `last_value_unusual`, el texto dice que la última medición se sale de lo habitual y que la previsión espera a que se repita, en vez de anunciar un cambio.

@@ -161,6 +161,7 @@ Todas cuelgan de `Layout`, que pinta la cabecera con el selector de entorno, la 
 | Ruta         | Página              | La implementa |
 | ------------ | ------------------- | ------------- |
 | `/`          | `EnvironmentSelect` | FE-03         |
+| `/members`   | `Members`           | FE-35         |
 | `/dashboard` | `Dashboard`         | FE-07         |
 | `/measure`   | `Measure`           | FE-10         |
 | `/checkin`   | `CheckIn`           | FE-19         |
@@ -298,7 +299,15 @@ const regions = buildRegions(systems, assessment.systems)   // catálogo (svg_re
 
 ## Detalle del sistema: `SystemPanel` (FE-06)
 
-Se abre al hacer clic (o Enter) en una región de la figura o en la leyenda, y se cierra con **Esc**, con el botón ✕ o con un **clic fuera**. En escritorio es un panel lateral a la derecha; en móvil, una hoja desde abajo. Al abrirse, el foco va al botón de cerrar (`role="dialog"`, `aria-modal`).
+Se abre al hacer clic (o Enter) en una región de la figura, en la lista de sistemas o en una celda de indicador. Es un modal bloqueante (`Modal`): se cierra con **Esc** o con el botón ✕, y un clic fuera no lo cierra. Al abrirse, el foco va al botón de cerrar.
+
+**Tendencias en una sola gráfica con selectores** (`SystemTrends`):
+
+- Encima de la gráfica, un botón por indicador (`aria-pressed`) que hace de leyenda: color, nombre y último valor. Se ven hasta 6 a la vez y cada uno conserva su color al cambiar la selección (`toggleSlot()`).
+- Al abrir un sistema se ven sus 4 peores indicadores. Desde una celda del panel, solo ese indicador; luego se pueden añadir otros.
+- **Misma unidad** (p. ej. tensión sistólica y diastólica): valores reales en un eje con esa unidad; con uno solo, también sus bandas normal y de atención.
+- **Unidades distintas:** escala común, el **% del rango normal** de cada indicador (`normalPct()`: 0–100 % = normal, con la franja sombreada). Mezclar unidades en un eje, o usar dos ejes, falsearía la lectura. El valor real va en el tooltip y en la tabla «Ver datos».
+- Periodo de 7 o 30 días y tabla de datos desplegable. Las series de todo el sistema se piden de una vez: cambiar la selección no vuelve a cargar.
 
 Contenido:
 
@@ -308,18 +317,51 @@ Contenido:
 - Botón **"Medir ahora"** → `/measure?system=<id>` (formulario de FE-10).
 - Con liveness `stale` o `lost`, los estados se muestran como "Sin datos recientes", igual que la figura.
 
+## Tipografía y escala (FE-26)
+
+- **Escala:** la base del texto (16 px) crece hasta ~19 px por encima de 1440 px de ancho (`html { font-size: clamp(...) }`); todo lo que va en `rem` se adapta. Mínimos legibles: 11 px; 12 px títulos de panel y etiquetas.
+- **Entornos espaciales** (`data-hud`): texto en **Exo 2** y títulos cortos en **Orbitron** (`font-display`: título de página, tarjetas de «Medir», palabra de estado). En la Tierra, Saira. Fuentes empaquetadas con `@fontsource` (sin internet).
+- **Logo animado:** el segmento de acento recorre el anillo a saltos (uno por sistema) y el anillo punteado gira despacio; quietos con «reducir movimiento».
+- **Tarjetas de «Medir»:** un dibujo de línea muy sutil de cada sistema (`components/measure/SystemArt.tsx`) asoma por la derecha detrás del texto.
+
 ## Dashboard (FE-07)
 
 `/dashboard` (`src/pages/Dashboard.tsx`) muestra el panel del member activo (`memberId` del store). Sin member, enlaza a `/` para elegirlo.
 
-- **Cabecera:** `StatusBadge` con el estado general (`overall_status`), el liveness si no es `active` ("Sin datos desde hace X min") y la frescura de los datos ("Actualizado hace…"). El estado del enlace está en la cabecera global (FE-17).
-- **Izquierda:** `BodyFigure` (fija al hacer scroll en escritorio).
-- **Derecha:** cuadrícula de `IndicatorCard` con todos los indicadores de la evaluación, **ordenados por gravedad** (`bySeverity`: crítico, atención, sin datos, normal). Clic en una tarjeta → `SystemPanel` de su sistema.
-- En móvil, todo en una columna.
+- **Cabecera** (`Layout`): el **logo** (`RuokMark` en `components/ui/RuokLogo.tsx`: el anillo de 7 segmentos del kit de logos, propuesta «A · anillo», con «R U OK?»; dibujado con los colores del tema, así que vale en temas oscuros y claros. El login usa el logo horizontal grande con el lema «Salud en misión», `RuokRings`, y el favicon es su icono de app); **quién ha entrado** (`UserIdentity`: avatar con iniciales, el nombre y su papel con las palabras del entorno, p. ej. «Comandante · Astronauta · Base lunar Artemis»; los roles de equipo se nombran por su rol, «Oficial médico», con el entorno debajo); el reloj y **Salir**. En el hueco del medio (`TopBarPortal`) cada página pone sus avisos.
+- **Estado general en el título del panel «Sistemas»** (`StatusHeadline`): una palabra en mayúsculas y bien visible, **CRÍTICO**, **ATENCIÓN**, **NORMAL** o **SIN DATOS**, en rojo, ámbar, verde o gris (`.status-word`; en los temas claros, tonos más oscuros por contraste). Es el peor entre la salud y el liveness: con liveness stale o lost y todo normal, «Sin datos» (nunca verde sin datos). En la cabecera, el liveness si no es `active` ("Sin datos desde hace X min") y la frescura de los datos ("Actualizado hace…"). El estado del enlace está en la cabecera global (FE-17).
+- **Tableta y escritorio: ocupa todo el hueco, sin scroll.** La página llena el alto disponible (`Layout` en modo `fill`) y, en el panel, también el ancho (modo `wide`, hasta 1800 px). La rejilla es `.dash-grid` (`styles/index.css`) dentro de `.dash-fill`, un contenedor de tamaño: las medidas usan unidades de contenedor (`cqh`/`cqw`).
+- **Ancho (≥ 56rem de hueco, ~1280 px):** tres paneles a alto completo: **Sistemas** (`BodyLegend` con `rows`: el nombre y debajo su estado) | **cuerpo** | **Indicadores**.
+- **Estrecho (tableta, también 1024 px con menú):** arriba el cuerpo y los sistemas (dos columnas si caben); abajo, los indicadores a todo el ancho.
+- **Cuerpo en su panel, recortado por las rodillas** (`BodyFigure` con `crop={0.71}` y `fill`): todas las zonas que se pueden pulsar quedan dentro (las piernas, de los huesos, por los muslos). La figura se encaja sin deformarse y su columna mide lo justo para ese alto (`--body-ratio` en el CSS, que tiene que cuadrar con `crop`). El cartel de cada zona va en un portal (`position: fixed`) para que el recorte del panel no lo corte.
+- **Las celdas reparten el alto y el texto crece con ellas.** Cada celda de indicador o sistema es un contenedor (`.dash-cell`) y su texto escala con `clamp()` y `cqw`/`cqh` entre un mínimo legible y un máximo (`dash-tile-label`, `dash-tile-value`, `dash-sys-name`). Si una pantalla muy baja no da, la lista hace scroll dentro de su panel, nunca la página.
+- **Indicadores en celdas** (`IndicatorCard` con `tile`): el nombre y, debajo, el símbolo de estado y el valor; 2, 3 o 4 por fila según el ancho del panel, **ordenados por gravedad** (`bySeverity`: crítico, atención, sin datos, normal). Clic en una celda → `SystemPanel` de su sistema.
+- **Móvil:** anillo de sistemas y lista de sistemas (`SystemsRing`).
 
 **Refresco cada 15 s.** `useAssessment(memberId, 15_000)` usa `useLoad({ refreshMs })`, que recarga en segundo plano sin volver al esqueleto de carga. Si un refresco falla, se mantienen los últimos datos y la cabecera avisa **"No se pudo actualizar: los datos pueden estar desfasados"** (nunca se finge que están al día).
 
-`IndicatorCard` (`components/dashboard/`) es la tarjeta de un indicador (valor, semáforo, tendencia y antigüedad). La usan la cuadrícula y el `SystemPanel`; con `showTrend` añade la `TrendChart` (FE-08).
+`IndicatorCard` (`components/dashboard/`) es la tarjeta de un indicador (valor, semáforo, tendencia y antigüedad). La usan el panel (variante `tile`) y el `SystemPanel`; con `showTrend` añade la `TrendChart` (FE-08).
+
+**Selector de actividad** (barra lateral y «Más»; solo el member): Normal, EVA (o «actividad de riesgo» en la Tierra) y Sueño. Va en cada heartbeat y cambia cuándo el servidor pregunta «R U OK?» y cuándo da la alerta de "sin contacto". Debajo de los botones, una frase explica qué hace el modo elegido con los tiempos del perfil del entorno (`activityHint()` en `components/liveness/heartbeat.ts`).
+
+## Estado de {crew}: conjunto e individual (FE-35)
+
+`/members` (`src/pages/Members.tsx`) es la vista del staff (medic, commander, admin). Tiene dos modos, con el control **Conjunto | Individual**:
+
+- **Conjunto** (`/members`): una franja con el recuento (críticos, en atención, sin datos, normales, sin contacto y alertas abiertas) y una tarjeta por member, **lo más urgente primero** (`sortByUrgency`: crítico o sin contacto, atención, sin datos, normal).
+  - La densidad depende de cuántos haya (`densityFor`):
+    - hasta 4, **tarjetas ricas**: estado, liveness, última medición, alertas, los sistemas fuera de rango con el indicador que lo explica, y en una línea los que están en rango y los que no tienen datos;
+    - hasta 12, **compactas**: dos líneas;
+    - más, **filas**, sin pedir la evaluación de cada uno.
+  - Con dos filas de tarjetas ricas, se reparten el alto; con una, miden lo que su contenido.
+  - Sin datos frescos, la tarjeta dice «último dato» y lo que está en rango no lleva la marca de normal (nunca verde sin datos).
+  - En móvil, siempre compactas.
+  - Si no caben, hace scroll la lista, no la página (`Layout` en modo `fill`).
+- **Individual** (`/members?vista=individual`): un selector con un botón por member (su estado con icono) y, debajo, **su panel completo** (el mismo `Dashboard`). Clic en una tarjeta del conjunto → individual con ese member.
+  - El member elegido es el **member activo** de toda la app: el mismo que el selector de la barra lateral (`MemberSwitcher`). Si el activo no es de este entorno, se elige el más urgente (`pickIndividual`).
+  - En móvil, el detalle ocupa la pantalla y «← Todos» vuelve al conjunto.
+
+La lógica pura está en `components/members/crewOverview.ts`, con sus tests.
 
 ## Gráfica de tendencia: `TrendChart` (FE-08)
 
@@ -432,16 +474,22 @@ Cada dispositivo (o pestaña, en los ensayos) tiene su propia identidad, su base
 
 **Probado** (criterio de aceptación): con el backend parado se registran 2 mediciones (temperatura y frecuencia cardiaca) → quedan en el outbox, sobreviven a una recarga y el panel se ve desde la caché → al arrancar el backend se sincronizan en 7 s; cada medición llega una sola vez (sin duplicados).
 
-## Pedir ayuda / SOS (FE-13)
+## SOS y avisos a control (FE-13)
 
-Botón rojo **"✚ Pedir ayuda"** fijo abajo a la derecha en todas las páginas (`SosButton` en `Layout`). Abre `SosDialog` (`role="dialog"`, Esc o clic fuera para cerrar):
+**SOS** (`SosButton` → `SosEmergency`): botón rojo que pone solo **«SOS»**. Está arriba del menú lateral en tableta y escritorio (lo primero al tabular) y en el centro de la barra inferior en móvil, más grande que las pestañas. En el login va a todo el ancho y funciona sin sesión. No tiene formulario:
+
+- Al pulsarlo, un modal avisa de que **se enviará la alerta de ayuda si no se cancela en 3 s**, con la cuenta atrás en grande y una barra que se vacía. **Cancelar** (o Escape) la anula y **Enviar ya** no espera. En móvil ocupa casi toda la pantalla, con la cuenta atrás enorme y los botones grandes abajo, al alcance del pulgar; el botón SOS de la barra inferior mide 76 px.
+- Pasados los 3 s se envía sola: `category` y `severity` `emergency`, mensaje "SOS", al siguiente nivel de la escalera del entorno, con un UUID por pulsación (idempotente). Mientras se envía no se puede cerrar.
+- "Necesito ayuda" en el «R U OK?» sin conexión lo envía al momento, sin cuenta atrás (ya se ha pedido ayuda).
+
+**Enviar aviso a control** (`NoticeButton` → `SosDialog`): el formulario para lo que no es una emergencia. Está en la página de Alertas y en «Añadir detalles» después de pedir ayuda en el «R U OK?». Solo con sesión.
 
 - **¿Qué pasa?** `symptom` (síntoma), `physical` (malestar físico), `psychological` (**"Necesito hablar"**, canal confidencial: lo dice el diálogo) o `emergency`.
 - **¿Cuánto urge?** `warning` (puede esperar), `critical` (urgente), `emergency`. Elegir "Emergencia" pone la severidad `emergency`.
 - **¿A quién avisar?** La escalera del entorno sin `self`, por defecto el siguiente nivel y **se pueden saltar niveles**. Las etiquetas salen del vocabulario (`roleLabel()`: `nurse`/`caregiver` → `medic`, `doctor` → `ground`, `family` → "familia").
 - **Mensaje** opcional (si no hay, se envía la categoría).
 
-Se envía **por el outbox** (`sendAlert()`, mismo UUID en el dispositivo y en el servidor; la alerta se guarda en el store `alerts` con `pending=true`):
+Los dos se envían **por el outbox** (`sendAlert()`, mismo UUID en el dispositivo y en el servidor; la alerta se guarda en el store `alerts` con `pending=true`):
 
 - **Con conexión:** "✓ Enviado a {destino}". Si el entorno tiene retardo: "le llegará en unos 14 min (hacia las HH:MM, hora del servidor)".
 - **Sin conexión:** "**No enviado. Avisa a {tripulación} de viva voz**", la petición queda guardada y se envía sola al volver la conexión. Debajo, **"Mientras tanto"**, el protocolo que hay en el dispositivo:
@@ -450,13 +498,35 @@ Se envía **por el outbox** (`sendAlert()`, mismo UUID en el dispositivo y en el
 - No hay textos clínicos en el código: todo el protocolo viene de la evaluación o del catálogo. **Falta un endpoint de protocolos** (`protocol_id` existe en la evaluación, pero no hay `GET /protocols`); cuando exista, se cachea con `withCatalogCache('protocols')`.
 - Sin member elegido, el diálogo pide elegirlo y recuerda avisar de viva voz.
 
+**Seguimiento del caso (FE-38)** (`caseFeedback()` y `CaseFeedbackFor` en `components/alerts/`): mientras el member tiene un aviso abierto de un sistema, el detalle del sistema, la alerta y los resultados del check-in y del PVT le dicen «Estamos revisando tu caso». Si el sistema ya está mejor que cuando saltó el aviso, «Nos alegra ver que estás mejor» y quién lo cerrará. Solo para el propio member.
+
+**Modales bloqueantes** (`components/ui/Modal.tsx`): el SOS, el aviso a control, el «R U OK?», el detalle de un sistema, la intervención guiada y el PVT usan el `<dialog>` nativo con `showModal()`. El resto de la interfaz queda inerte (no se puede pulsar ni tabular) hasta que se resuelven o se cierran. Un clic fuera no cierra nada; Escape cierra los que se pueden cerrar (el «R U OK?» no). El foco entra en el modal y vuelve a su sitio al cerrar.
+
+## Meditación (FE-36)
+
+`/meditation` (`src/pages/Meditation.tsx`) sustituye a la galería «La Tierra» (FE-25); `/earth` redirige aquí. Solo para quien hace el check-in (`view:checkin`).
+
+- **Paisajes sonoros** (`components/behavioral/soundscapes.ts`): océano, lluvia, viento, bosque, hoguera y cuenco, **generados en el navegador** con Web Audio (ruido blanco, rosa o marrón filtrado, osciladores lentos y eventos sueltos: gotas, trinos, chasquidos). Sin archivos, sin internet y en bucle sin cortes. Sin `AudioWorklet`, que exige HTTPS (los móviles entran por HTTP). Se cambian en cualquier momento con un fundido.
+- **Volumen y temporizador** (sin límite, 10, 20, 30 o 45 min, con un fundido largo al acabar). El temporizador usa el reloj del dispositivo, no el de la demo. Al salir de la sección, el sonido se apaga. En Safari 17+ suena aunque el iPhone esté en silencio (`navigator.audioSession`).
+- **Meditaciones guiadas**: las intervenciones con `category: "meditation"` de `interventions.json` (respiración consciente, atención a los sonidos, escaneo corporal, relajación muscular progresiva y antes de dormir), con fuentes [S29]–[S31]. Van sin `system_id`: tienen su sección y no entran en las recomendaciones del motor. Se reproducen en el modo guiado (`InterventionPlayer`, con `toolbar` para cambiar de paisaje sin salir y `onStepChange` para la campana del cuenco al empezar, en cada paso y al terminar).
+- **Voz guía (FE-37)**: en **todas las partes guiadas**. Cada frase se genera **antes**, con ElevenLabs, y va empaquetada en `public/voice/` (la app no llama a la nube). Suena por Web Audio y baja el paisaje mientras habla. Sin audio para unos textos, sus controles no aparecen y queda el texto, como antes. Hay dos formas de usarla:
+  - **Interruptor «Voz guía»** (`VoiceToggle`): con él encendido, cada paso se lee al mostrarse y se para al cambiar de paso o salir. La preferencia es del dispositivo y vale para toda la app (`ruok.voice`; se respeta la antigua `ruok.meditation.voice`). Está en el reproductor de **intervenciones y meditaciones** (`InterventionPlayer`, también desde «Qué puedes hacer ahora» y el resultado del check-in), en la lista de meditaciones y en el **check-in**. En el check-in se lee cada pregunta al llegar a ella o al encender la voz, pero no al abrir la página.
+  - **«Escuchar»** (`ListenButton`): lee unos pasos a demanda, aunque el interruptor esté apagado. Está en las **instrucciones de medición** de cada indicador, las **recomendaciones** del sistema, el **protocolo autónomo** de una alerta, el «Mientras tanto» del **SOS sin enviar** y las **instrucciones del test PVT**. Durante la prueba PVT nunca suena.
+  - Siempre se indica que la voz es sintética: «La voz guía está generada con IA (ElevenLabs)».
+  - Para generar los audios:
+    1. `.env` en la raíz (está en `.gitignore`) con `ELEVENLABS_API_KEY=…` y `ELEVENLABS_VOICE_ID=…` (una voz española tranquila).
+    2. `python3 scripts/voice/generate_voice.py --list-voices` para elegir la voz y `--dry-run` para ver qué falta y cuántos caracteres gasta. Hoy son 152 frases y unos 8.500 caracteres en total, sacadas de los pasos de `interventions.json`, el mensaje y las recomendaciones de `protocols.json`, las instrucciones de medición de `indicators.json` y `src/components/behavioral/voiceTexts.json` (textos de guía de la interfaz, p. ej. la PVT).
+    3. `python3 scripts/voice/generate_voice.py` genera solo lo que falta o cambió y escribe `public/voice/manifest.json` (texto → audio). Con `--max-chars N` no pasa de N caracteres, por el saldo. Si se corta a mitad, lo generado se guarda. Después, commit de `frontend/public/voice/`.
+    4. Si cambias un texto de guía, vuelve a lanzarlo: sin audio, esa frase solo se ve.
+- Accesible: paisajes como botones con `aria-pressed`, estado en `aria-live`, animación de «Sonando» quieta con «reducir movimiento».
+
 ## Login y sesión (FE-27)
 
 Diseño completo en [`docs/auth-and-roles.md`](Login-y-roles).
 
-- **`/login`** (`src/pages/Login.tsx`), fuera del `Layout` pero **con el botón "Pedir ayuda"**:
-  - usuario + **contraseña** (`POST /auth/login`) o pestaña **PIN rápido** (`POST /auth/pin`);
-  - **usuarios demo** (`GET /auth/demo-users`) para entrar con un clic (PIN `1234`); la lista se reintenta cada 10 s si el servidor no responde;
+- **`/login`** (`src/pages/Login.tsx`), fuera del `Layout` pero **con el botón SOS** (funciona sin sesión):
+  - usuario + **contraseña** (`POST /auth/login`);
+  - **usuarios demo** (`GET /auth/demo-users`) del entorno elegido (por defecto, Marte) para entrar con un clic; la lista se reintenta cada 10 s si el servidor no responde;
   - errores: credenciales incorrectas, sin servidor (recuerda el SOS) y bloqueo por intentos (429).
 - **Sesión** (`src/auth/session.ts`): `{token, user, exp}` en IndexedDB `kv.auth` y `kv.last_member_id` (para el SOS sin sesión). `initSession()` la recupera al arrancar y conecta el cliente: **`Authorization: Bearer`** en todas las peticiones.
 - **Tras el login** se fija el entorno del usuario (y su `member_id` si es member), se reanuda el outbox (`resumeSync()`) y cada rol va a su **vista inicial** (`homeFor()`):
@@ -466,7 +536,7 @@ Diseño completo en [`docs/auth-and-roles.md`](Login-y-roles).
 | `member`, `family`   | `/dashboard`                       |
 | `medic`, `commander` | `/members` (members de su entorno) |
 | `responder`, `psych` | `/ground`                          |
-| `admin`              | `/` (selector de entorno)          |
+| `admin`              | `/control` (centro de control)     |
 
 - **Rutas protegidas:** `RequireSession` envuelve todo menos `/login`. Sin sesión → `/login?next=<ruta>`.
 - **401 o `exp` vencido:** la sesión pasa a "caducada" y se va a `/login?expired=1` ("Tu sesión ha caducado… no se ha perdido nada"); al volver a entrar se regresa a la página donde se estaba. El outbox se pausa solo con el 401 (FE-11) y se reanuda tras el login.
@@ -487,9 +557,15 @@ const memberId = useActiveMemberId() // un member: siempre el suyo; el resto: el
 
 - **Rutas:** cada ruta de `App.tsx` va envuelta en `<RequireRole>` con el permiso de `ROUTE_PERMISSIONS`. Una ruta prohibida **redirige a la vista inicial del rol** (`homeFor`).
 - **Menú:** la navegación solo muestra las vistas permitidas (p. ej. el flight surgeon ve Historial, Alertas y su consola; el medic, además, "Tripulación"). El logo lleva a la vista inicial del rol.
-- **Selector de entorno** de la cabecera y página `/`: solo `admin`.
+- **Menú del operador (`admin`):** gestión, monitorización y pruebas del entorno del ámbito (`menuFor()` en `navigation.ts`). Las vistas de autocuidado de un member no salen (sigue pudiendo abrir el panel de cada uno desde el centro de control):
+  - **Centro de control** (`/control`): métricas, estado de cada member y eventos en vivo.
+  - **Simulación** (`/control/simulate`): alertas y notificaciones personalizadas, mediciones provocadas, escenarios del entorno, enlace, vigilancia de contacto y reloj de la demo.
+  - **Alertas**: con «＋ Alerta o notificación» en lugar de «Enviar aviso a control». Las resueltas salen de la lista y quedan plegadas en «Resueltas».
+  - **Equipo**, **Registro** (`/control/log`: incidencias resueltas y eventos importantes: alertas, notificaciones, usuarios, accesos, misiones, dispositivos, contacto y enlace), **Usuarios** (`/control/users`), **Dispositivos** (`/control/devices`, con el QR) y la consola de tierra.
+- **Avisos en vivo** (`LiveAlertToast`): el operador recibe los de cualquier entorno (abre el stream sin filtro de entorno); el member, las alertas que otros crean para él y las notificaciones (`notification.sent`).
+- **Ámbito (`ScopeSelector`)**: el único sitio donde se elige el entorno (solo `admin`) y el member (quien supervisa: `admin`, `medic`, `commander`, con la opción «Todo …»). Va arriba de la barra lateral y, en el móvil, en «Más»; todas las vistas muestran y actúan sobre lo elegido.
 - **"Medir ahora"** del `SystemPanel`: el member para sí mismo; medic y admin para cualquiera ("medir para otro solo medic").
-- **SOS:** sin sesión, siempre visible. Con sesión, oculto para `responder` y `psych` (están en tierra).
+- **SOS:** sin sesión, siempre visible. Con sesión, oculto para `responder` y `psych` (están en tierra) y para el operador (`admin`): es control, y en su barra lateral ve una placa «CONTROL» sin función (en el móvil, nada).
 - **Cabecera:** usuario y rol con el **vocabulario del entorno** (`userRoleLabel()`: astronauta, oficial médico, flight surgeon…; si no hay término, el `role_label` del servidor).
 - El panel de demo y `/control` ya tienen permiso (`action:demo-panel`, `view:control`) para FE-31/FE-32.
 - Ocultar en la UI **no es seguridad**: el back comprueba rol y propiedad en cada endpoint (BE-27).
